@@ -24,6 +24,14 @@
       ]
     },
     "allowImportingTsExtensions": true,
-    "noEmit": true
-  }
+    "noEmit": true,
+    "esModuleInterop": true
+  },
+  "include": [
+    "*.ts",
+    "*.tsx",
+    "components",
+    "services",
+    "vite.config.ts"
+  ]
 }

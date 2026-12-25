@@ -1,28 +1,27 @@
-import { GoogleGenAI, Type, SchemaParams } from "@google/genai";
-import { ExcelSchema } from "../types";
+import { GoogleGenAI, Type, Schema } from '@google/genai';
+import { ExcelSchema } from '../types';
+import { getGeminiApiKey } from './apiKey';
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
-const excelSchema: SchemaParams = {
+const excelSchema: Schema = {
   type: Type.OBJECT,
   properties: {
-    filename: { type: Type.STRING, description: "The name of the file (e.g., Budget_Dashboard.xlsx)" },
-    summary: { type: Type.STRING, description: "A brief explanation in Sinhala." },
+    filename: { type: Type.STRING, description: 'The name of the file (e.g., Budget_Dashboard.xlsx)' },
+    summary: { type: Type.STRING, description: 'A brief explanation in Sinhala.' },
     sheets: {
       type: Type.ARRAY,
       items: {
         type: Type.OBJECT,
         properties: {
-          name: { type: Type.STRING, description: "Name of the worksheet" },
-          type: { 
-            type: Type.STRING, 
-            enum: ["data", "dashboard"],
-            description: "Use 'dashboard' for the main overview sheet, 'data' for raw input sheets."
+          name: { type: Type.STRING, description: 'Name of the worksheet' },
+          type: {
+            type: Type.STRING,
+            enum: ['data', 'dashboard'],
+            description: "Use 'dashboard' for the main overview sheet, 'data' for raw input sheets.",
           },
           mergeCells: {
             type: Type.ARRAY,
             items: { type: Type.STRING },
-            description: "List of cell ranges to merge for layout (e.g., 'A1:E1' for title, 'A3:B5' for a KPI card)."
+            description: "List of cell ranges to merge for layout (e.g., 'A1:E1' for title, 'A3:B5' for a KPI card).",
           },
           columns: {
             type: Type.ARRAY,
@@ -31,10 +30,10 @@ const excelSchema: SchemaParams = {
               properties: {
                 header: { type: Type.STRING },
                 key: { type: Type.STRING },
-                width: { type: Type.NUMBER }
+                width: { type: Type.NUMBER },
               },
-              required: ["header", "key"]
-            }
+              required: ['header', 'key'],
+            },
           },
           data: {
             type: Type.ARRAY,
@@ -42,20 +41,32 @@ const excelSchema: SchemaParams = {
               type: Type.ARRAY,
               items: { type: Type.STRING },
             },
-            description: "2D array. For 'dashboard', use FORMULAS starting with '=' to reference data sheets (e.g., '=SUM(Income!C:C)')."
-          }
+            description: "2D array. For 'dashboard', use FORMULAS starting with '=' to reference data sheets (e.g., '=SUM(Income!C:C)').",
+          },
         },
-        required: ["name", "columns", "data", "type"]
-      }
-    }
+        required: ['name', 'columns', 'data', 'type'],
+      },
+    },
   },
-  required: ["filename", "sheets", "summary"]
+  required: ['filename', 'sheets', 'summary'],
+};
+
+const getErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'string') return error;
+  return '';
 };
 
 export const generateExcelStructure = async (userPrompt: string): Promise<ExcelSchema> => {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error('Add your Gemini API key to generate a spreadsheet.');
+  }
+
   try {
+    const ai = new GoogleGenAI({ apiKey });
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: 'gemini-2.5-flash',
       contents: userPrompt,
       config: {
         systemInstruction: `
@@ -82,19 +93,23 @@ export const generateExcelStructure = async (userPrompt: string): Promise<ExcelS
           - Sheet 2 (Income): Date, Description, Amount.
           - Sheet 3 (Expenses): Date, Category, Amount.
         `,
-        responseMimeType: "application/json",
+        responseMimeType: 'application/json',
         responseSchema: excelSchema,
       },
     });
 
     if (!response.text) {
-      throw new Error("No response from Gemini");
+      throw new Error('No response from Gemini');
     }
 
     const data = JSON.parse(response.text) as ExcelSchema;
     return data;
   } catch (error) {
-    console.error("Gemini API Error:", error);
-    throw new Error("Failed to generate Excel structure. Please try again.");
+    console.error('Gemini API Error:', error);
+    const message = getErrorMessage(error);
+    if (/api[_ ]?key|unauth|permission|401|403|invalid/i.test(message)) {
+      throw new Error('Gemini rejected the API key. Check the key and try again.');
+    }
+    throw new Error('Failed to generate Excel structure. Please try again.');
   }
 };
