@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mic, MicOff, Loader2 } from 'lucide-react';
+import { Mic, MicOff } from 'lucide-react';
 
 interface VoiceInputProps {
   onTranscript: (text: string) => void;
@@ -84,6 +84,7 @@ const VoiceInput: React.FC<VoiceInputProps> = ({ onTranscript, isProcessing }) =
           ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}
         `}
         title="Speak in Sinhala"
+        aria-label="Speak in Sinhala"
       >
         {isListening ? (
           <MicOff className="w-6 h-6 text-white" />

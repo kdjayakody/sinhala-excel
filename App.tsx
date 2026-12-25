@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, FileSpreadsheet, Download, Sparkles, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { FileSpreadsheet, Download, Sparkles, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { generateExcelStructure } from './services/geminiService';
 import { createAndDownloadExcel } from './services/excelService';
+import { hasGeminiApiKey } from './services/apiKey';
 import VoiceInput from './components/VoiceInput';
+import ApiKeyPanel from './components/ApiKeyPanel';
 import { ExcelSchema } from './types';
 
 const App: React.FC = () => {
@@ -11,6 +13,7 @@ const App: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState('');
   const [generatedSchema, setGeneratedSchema] = useState<ExcelSchema | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [apiKeyReady, setApiKeyReady] = useState(() => hasGeminiApiKey());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-resize textarea
@@ -23,6 +26,11 @@ const App: React.FC = () => {
 
   const handleGenerate = async () => {
     if (!inputText.trim()) return;
+
+    if (!hasGeminiApiKey()) {
+      setError('Add your Gemini API key above to generate a spreadsheet.');
+      return;
+    }
 
     setIsLoading(true);
     setError(null);
@@ -73,7 +81,8 @@ const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="max-w-3xl mx-auto px-4 py-12 flex flex-col items-center">
-        
+        <ApiKeyPanel onKeyChange={() => setApiKeyReady(hasGeminiApiKey())} />
+
         {/* Hero Section */}
         <div className="text-center mb-10 space-y-4">
           <h2 className="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight">
@@ -114,9 +123,9 @@ const App: React.FC = () => {
 
             <button
               onClick={handleGenerate}
-              disabled={isLoading || !inputText.trim()}
+              disabled={isLoading || !inputText.trim() || !apiKeyReady}
               className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-all transform active:scale-95
-                ${isLoading || !inputText.trim() 
+                ${isLoading || !inputText.trim() || !apiKeyReady
                   ? 'bg-slate-300 cursor-not-allowed' 
                   : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:shadow-lg hover:from-indigo-500 hover:to-purple-500'
                 }
