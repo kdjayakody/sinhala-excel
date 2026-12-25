@@ -1,8 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, FileSpreadsheet, Download, Sparkles, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
+import { FileSpreadsheet, Download, Sparkles, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { generateExcelStructure } from './services/geminiService';
 import { createAndDownloadExcel } from './services/excelService';
+import { hasGeminiApiKey } from './services/apiKey';
 import VoiceInput from './components/VoiceInput';
+import ApiKeyPanel from './components/ApiKeyPanel';
 import { ExcelSchema } from './types';
 
 const App: React.FC = () => {
@@ -11,6 +13,7 @@ const App: React.FC = () => {
   const [statusMessage, setStatusMessage] = useState('');
   const [generatedSchema, setGeneratedSchema] = useState<ExcelSchema | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [apiKeyReady, setApiKeyReady] = useState(() => hasGeminiApiKey());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Auto-resize textarea
@@ -23,6 +26,10 @@ const App: React.FC = () => {
 
   const handleGenerate = async () => {
     if (!inputText.trim()) return;
+    if (!apiKeyReady) {
+      setError('Add your Gemini API key before generating a spreadsheet.');
+      return;
+    }
 
     setIsLoading(true);
     setError(null);
@@ -89,6 +96,8 @@ const App: React.FC = () => {
           </div>
         </div>
 
+        <ApiKeyPanel onKeyChange={setApiKeyReady} />
+
         {/* Input Card */}
         <div className="w-full bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden relative group transition-all hover:shadow-2xl">
           <div className="p-1">
@@ -114,9 +123,9 @@ const App: React.FC = () => {
 
             <button
               onClick={handleGenerate}
-              disabled={isLoading || !inputText.trim()}
+              disabled={isLoading || !inputText.trim() || !apiKeyReady}
               className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white transition-all transform active:scale-95
-                ${isLoading || !inputText.trim() 
+                ${isLoading || !inputText.trim() || !apiKeyReady
                   ? 'bg-slate-300 cursor-not-allowed' 
                   : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:shadow-lg hover:from-indigo-500 hover:to-purple-500'
                 }

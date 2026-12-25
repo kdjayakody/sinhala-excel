@@ -1,9 +1,8 @@
-import { GoogleGenAI, Type, SchemaParams } from "@google/genai";
+import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { ExcelSchema } from "../types";
+import { getGeminiApiKey } from "./apiKey";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
-const excelSchema: SchemaParams = {
+const excelSchema: Schema = {
   type: Type.OBJECT,
   properties: {
     filename: { type: Type.STRING, description: "The name of the file (e.g., Budget_Dashboard.xlsx)" },
@@ -53,6 +52,13 @@ const excelSchema: SchemaParams = {
 };
 
 export const generateExcelStructure = async (userPrompt: string): Promise<ExcelSchema> => {
+  const apiKey = getGeminiApiKey();
+  if (!apiKey) {
+    throw new Error("Add your Gemini API key before generating a spreadsheet.");
+  }
+
+  const ai = new GoogleGenAI({ apiKey });
+
   try {
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
@@ -95,6 +101,9 @@ export const generateExcelStructure = async (userPrompt: string): Promise<ExcelS
     return data;
   } catch (error) {
     console.error("Gemini API Error:", error);
+    if (error instanceof Error && error.message === "No response from Gemini") {
+      throw error;
+    }
     throw new Error("Failed to generate Excel structure. Please try again.");
   }
 };
